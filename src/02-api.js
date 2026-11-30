@@ -13,29 +13,23 @@ function jsonPath(path) {
   return p ? p + '.json' : '/.json';
 }
 
-// Ways to make a GET request. Reddit sometimes refuses one form (e.g. blocks a listing's
-// JSON on old.reddit.com) while accepting another, so on a refusal we try the next one
-// and remember whichever worked.
-const GET_VARIANTS = [
-  { name: 'default' },
-  { name: 'simple', simple: true },
-  { name: 'alt-host', alt: true },
-  { name: 'alt-host-anon', alt: true, anon: true },
-];
-let getVariant = 0;
-try { getVariant = Number(sessionStorage.getItem('br:getv')) || 0; } catch (e) { /* ignore */ }
+function textSnippet(text) {
+  return String(text || '')
+    .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+}
 
-function buildGetUrl(path, params, v) {
-  let p = path;
-  if (v.simple) p = p.replace(/\/hot\/?$/, '') || '/';
-  let origin = location.origin;
-  if (v.alt) origin = /^old\./.test(location.hostname) ? 'https://www.reddit.com' : 'https://old.reddit.com';
-  const url = new URL(jsonPath(p), origin);
+function buildGetUrl(path, params, simple) {
+  const p = simple ? path.replace(/\/hot\/?$/, '') || '/' : path;
+  const url = new URL(jsonPath(p), location.origin);
   if (params) {
     for (const k in params) {
       let val = params[k];
       if (val == null || val === '') continue;
-      if (v.simple && k === 'limit' && Number(val) > 25) val = 25;
+      if (simple && k === 'limit' && Number(val) > 25) val = 25;
       url.searchParams.set(k, val);
     }
   }
@@ -43,57 +37,74 @@ function buildGetUrl(path, params, v) {
   return url.href;
 }
 
-async function apiGet(path, params) {
-  const order = [getVariant].concat(GET_VARIANTS.map((_, i) => i).filter((i) => i !== getVariant));
+/** Reddit's JSON API. Throws ApiError (code 403 / 'blocked' when Reddit refuses it). */
+async function jsonGet(path, params) {
   const tried = [];
   let lastErr = null;
-  for (const idx of order) {
-    const v = GET_VARIANTS[idx];
-    const url = buildGetUrl(path, params, v);
+  for (const simple of [false, true]) {
+    const url = buildGetUrl(path, params, simple);
     let res;
     try {
-      const opts = { credentials: v.anon ? 'omit' : 'include' };
-      if (!v.simple) opts.headers = { Accept: 'application/json' };
+      const opts = { credentials: 'include' };
+      if (!simple) opts.headers = { Accept: 'application/json' };
       res = await fetch(url, opts);
     } catch (e) {
-      tried.push(v.name + ': ' + url + ' → network/CORS error');
-      if (!lastErr) lastErr = new ApiError('Network error. Check your connection and try again.', 'network');
-      continue;
+      throw new ApiError('Network error. Check your connection and try again.', 'network');
     }
     if (/\/over18/.test(res.url)) throw new ApiError('This community is marked as 18+.', 'over18');
     const text = await res.text();
     let json = null;
     try { json = JSON.parse(text); } catch (e) { /* not json */ }
-    if (res.ok && json) {
-      if (idx !== getVariant) {
-        getVariant = idx;
-        try { sessionStorage.setItem('br:getv', String(idx)); } catch (e) { /* ignore */ }
-      }
-      return json;
-    }
+    if (res.ok && json) return json;
     const reason = json && json.reason;
     if (reason === 'private') throw new ApiError('This community is private.', 'private');
     if (reason === 'quarantined') throw new ApiError('This community is quarantined. Open it on reddit.com to opt in.', 'quarantined');
     if (reason === 'banned') throw new ApiError('This community has been banned.', 'banned');
     if (reason === 'gated') throw new ApiError('This community requires opting in on reddit.com.', 'gated');
     if (res.status === 404) throw new ApiError('Not found.', 404);
-    const snippet = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-    tried.push(v.name + ': ' + url + ' → ' + res.status + (snippet ? ' "' + snippet + '"' : ''));
-    if (res.status === 429) lastErr = new ApiError('Reddit is rate-limiting requests. Wait a moment and retry.', 429);
-    else if (res.status === 403) lastErr = new ApiError('Reddit refused the request (403).', 403);
-    else lastErr = new ApiError(res.ok ? 'Unexpected response from Reddit.' : 'Reddit returned an error (' + res.status + ').', res.status);
-    // only refusals/odd responses are worth retrying another way
-    if (res.status !== 403 && res.status !== 401 && res.ok === false && res.status !== 429) break;
+    if (res.status === 429) throw new ApiError('Reddit is rate-limiting requests. Wait a moment and retry.', 429);
+    tried.push('json' + (simple ? ' (simple)' : '') + ': ' + url + ' → ' + res.status + ' "' + textSnippet(text) + '"');
+    lastErr = new ApiError(res.status === 403 ? 'Reddit refused the request (403).' : 'Unexpected response from Reddit (' + res.status + ').',
+      res.status === 403 || (res.ok && !json) ? 'blocked' : res.status);
+    if (lastErr.code !== 'blocked') break;
   }
-  lastErr = lastErr || new ApiError('Request failed.', 'unknown');
   lastErr.details = tried.join('\n');
   throw lastErr;
+}
+
+// Reddit blocks the JSON feed for posts/comments for some accounts. When that happens we read
+// the same data from old.reddit.com's regular pages instead (see 02b-html.js).
+let htmlMode = false;
+try { htmlMode = sessionStorage.getItem('br:html') === '1'; } catch (e) { /* ignore */ }
+
+async function apiGet(path, params) {
+  const convertible = htmlConvertible(path);
+  if (convertible && htmlMode) return htmlGet(path, params);
+  try {
+    return await jsonGet(path, params);
+  } catch (e) {
+    if (!convertible || e.code !== 'blocked') throw e;
+    htmlMode = true;
+    try { sessionStorage.setItem('br:html', '1'); } catch (err) { /* ignore */ }
+    try {
+      return await htmlGet(path, params);
+    } catch (e2) {
+      e2.details = (e.details ? e.details + '\n' : '') + (e2.details || '');
+      throw e2;
+    }
+  }
 }
 
 let mePromise = null;
 function getMe(force) {
   if (!mePromise || force) {
-    mePromise = apiGet('/api/me').then((j) => (j && j.data && j.data.name ? j.data : null)).catch(() => null);
+    mePromise = jsonGet('/api/me')
+      .then((j) => (j && j.data && j.data.name ? j.data : null))
+      .catch(() => htmlDoc('/message/unread/').then(meFromDoc).catch(() => null))
+      .then((me) => {
+        meSync = me;
+        return me;
+      });
   }
   return mePromise;
 }
@@ -157,9 +168,14 @@ const api = {
     return t ? t.data : null;
   },
   async moreChildren(linkFullname, ids, sort) {
-    const j = await apiGet('/api/morechildren', {
-      api_type: 'json', link_id: linkFullname, children: ids.join(','), sort, limit_children: 'false',
-    });
+    const data = { api_type: 'json', link_id: linkFullname, children: ids.join(','), sort, limit_children: 'false' };
+    let j;
+    try {
+      j = await jsonGet('/api/morechildren', data);
+    } catch (e) {
+      if (e.code !== 'blocked') throw e;
+      j = await apiPost('/api/morechildren', data); // old.reddit's own pages use POST
+    }
     return (j.json && j.json.data && j.json.data.things) || [];
   },
 };

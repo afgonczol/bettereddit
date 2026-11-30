@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 const CSS = "html.br-app {\n  --fs: 15px;\n  --up: #ff5700;\n  --down: #7b8cff;\n  --mod: #2e9e44;\n  --op: #1e88e5;\n  --nsfw: #e53935;\n  --spoil: #8d8d8d;\n  --pin: #2e9e44;\n  font-size: var(--fs);\n  -webkit-text-size-adjust: 100%;\n  text-size-adjust: 100%;\n  color-scheme: light;\n}\nhtml.br-app[data-size=\"s\"] { --fs: 13.5px; }\nhtml.br-app[data-size=\"l\"] { --fs: 16.5px; }\nhtml.br-app[data-size=\"xl\"] { --fs: 18px; }\n\nhtml.br-app[data-theme=\"light\"] {\n  --bg: #ebebeb; --card: #fff; --fg: #1c1c1e; --muted: #6e6e73; --faint: #a1a1a6; --border: #dedede;\n  --bar: #c8372d; --bar-fg: #fff; --link: #1565c0; --chip: #efefef; --sel: rgba(0,0,0,.07);\n  --sheet: #fff; --accent: #c8372d; --hl: #fff5d6; --shadow: 0 2px 10px rgba(0,0,0,.2);\n}\nhtml.br-app[data-theme=\"dark\"] {\n  --bg: #121212; --card: #1c1c1c; --fg: #e6e6e6; --muted: #9e9e9e; --faint: #6b6b6b; --border: #2b2b2b;\n  --bar: #212121; --bar-fg: #f0f0f0; --link: #64b5f6; --chip: #2c2c2c; --sel: rgba(255,255,255,.08);\n  --sheet: #242424; --accent: #ef5350; --hl: #2f2b1c; --shadow: 0 2px 12px rgba(0,0,0,.6);\n  color-scheme: dark;\n}\nhtml.br-app[data-theme=\"amoled\"] {\n  --bg: #000; --card: #000; --fg: #e6e6e6; --muted: #9a9a9a; --faint: #666; --border: #1e1e1e;\n  --bar: #000; --bar-fg: #f0f0f0; --link: #64b5f6; --chip: #1a1a1a; --sel: rgba(255,255,255,.08);\n  --sheet: #111; --accent: #ef5350; --hl: #262213; --shadow: 0 2px 12px rgba(0,0,0,.8);\n  color-scheme: dark;\n}\n\nhtml.br-app, html.br-app body {\n  margin: 0; padding: 0; background: var(--bg); color: var(--fg);\n  font-family: system-ui, -apple-system, Roboto, \"Segoe UI\", \"Noto Sans\", sans-serif; line-height: 1.35;\n}\nhtml.br-app body { min-height: 100vh; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }\nhtml.br-locked, html.br-locked body { overflow: hidden; }\n:where(.br-app) *, :where(.br-app) *::before, :where(.br-app) *::after { box-sizing: border-box; }\n:where(.br-app) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }\n:where(.br-app) a { color: var(--link); }\n.br-app .hidden { display: none !important; }\n.ic { width: 24px; height: 24px; fill: currentColor; flex: none; }\n\n/* top bar */\n#br-bar {\n  position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center;\n  height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 2px 0;\n  background: var(--bar); color: var(--bar-fg); box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: transform .2s ease;\n}\n#br-bar.hide { transform: translateY(-100%); }\n.ib {\n  width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center;\n  border-radius: 50%; flex: none; position: relative;\n}\n.ib:active { background: rgba(127,127,127,.25); }\n.btitle { flex: 1; min-width: 0; padding: 0 4px; }\n.btitle .t1 { font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.btitle .t2 { font-size: .76rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.btitle .t2:empty { display: none; }\n.badge {\n  position: absolute; top: 7px; right: 5px; min-width: 17px; height: 17px; border-radius: 9px; background: #ffa000;\n  color: #000; font-size: 10px; font-weight: 700; padding: 0 4px; display: flex; align-items: center; justify-content: center;\n}\n#br-main { padding-top: calc(52px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); max-width: 860px; margin: 0 auto; }\n\n/* post rows */\n.post {\n  display: flex; align-items: stretch; background: var(--card); border-bottom: 1px solid var(--border);\n  min-height: 80px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;\n}\n.post:active { background: var(--sel); }\n.thumb {\n  flex: none; width: 66px; height: 66px; margin: 9px 0 9px 9px; border-radius: 7px; overflow: hidden;\n  background: var(--chip); display: flex; align-items: center; justify-content: center; color: var(--muted);\n  position: relative; align-self: flex-start;\n}\n.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.thumb.blur img { filter: blur(9px); transform: scale(1.2); }\n.thumb.noimg .ic { width: 28px; height: 28px; opacity: .7; }\n.tbadge {\n  position: absolute; bottom: 3px; right: 3px; background: rgba(0,0,0,.68); color: #fff; border-radius: 4px;\n  font-size: 10px; font-weight: 600; padding: 1px 3px; display: flex; align-items: center; gap: 2px;\n}\n.tbadge .ic { width: 12px; height: 12px; }\n.pbody { flex: 1; min-width: 0; padding: 9px 10px; display: flex; flex-direction: column; justify-content: center; gap: 5px; }\n.ptitle { font-size: 1rem; font-weight: 500; line-height: 1.28; overflow-wrap: anywhere; }\n.post.visited .ptitle { color: var(--muted); font-weight: 400; }\n.pmeta { font-size: .78rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 1px 0; }\n.pmeta > * + *::before { content: \"·\"; margin: 0 5px; color: var(--faint); font-weight: 400; }\n.pmeta > .tag + *::before, .pmeta > .tag::before { content: none; }\n.pmeta > .tag { margin-right: 5px; }\n.pmeta .ic.saved, .chead .ic.saved { width: 14px; height: 14px; fill: #f9a825; }\n.pmeta .ic.saved::before { content: none; }\n.pmeta a { color: var(--link); text-decoration: none; }\n.pmeta .dom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45vw; }\n.score.up { color: var(--up); font-weight: 600; }\n.score.down { color: var(--down); font-weight: 600; }\n.tag { font-size: .66rem; font-weight: 700; padding: 0 3px; border-radius: 3px; border: 1px solid currentColor; line-height: 1.4; }\n.tag.nsfw { color: var(--nsfw); }\n.tag.spoiler { color: var(--spoil); }\n.tag.pin { color: var(--pin); }\n.tag.lock { color: #f9a825; }\n.flair {\n  display: inline-block; font-size: .7rem; padding: 0 5px; border-radius: 3px; background: var(--chip); color: var(--fg);\n  margin-right: 6px; vertical-align: 1px; font-weight: 500; max-width: 60vw; overflow: hidden; text-overflow: ellipsis;\n  white-space: nowrap; line-height: 1.5;\n}\n.pcbtn {\n  flex: none; width: 58px; border-left: 1px solid var(--border); display: flex; flex-direction: column;\n  align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: .74rem;\n}\n.pcbtn:active { background: var(--sel); }\n.pcbtn .ic { width: 20px; height: 20px; }\n.post.hidden { display: none; }\n\n.pfoot { min-height: 80px; display: flex; align-items: center; justify-content: center; }\n.endmsg { color: var(--muted); font-size: .85rem; padding: 26px; text-align: center; }\n.errbox { padding: 30px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }\n.errmsg { color: var(--muted); }\n.errbtns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }\n.errdetails { width: 100%; text-align: left; font-size: .75rem; color: var(--muted); }\n.errdetails summary { text-align: center; cursor: pointer; padding: 4px; }\n.errdetails pre { white-space: pre-wrap; word-break: break-all; background: var(--chip); padding: 8px; border-radius: 6px; }\n\n/* subreddit / user header */\n.subhead { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--card); border-bottom: 1px solid var(--border); }\n.subhead:empty { display: none; }\n.subicon { width: 44px; height: 44px; border-radius: 50%; flex: none; object-fit: cover; background: var(--chip); }\n.subicon.ph { display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); }\n.subinfo { flex: 1; min-width: 0; }\n.subname { font-weight: 600; }\n.subdesc { font-size: .8rem; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }\n\n/* buttons */\n.btn { height: 38px; padding: 0 18px; border-radius: 19px; font-weight: 600; background: var(--chip); color: var(--fg); flex: none; }\n.btn.small { height: 32px; padding: 0 14px; font-size: .85rem; }\n.btn.primary { background: var(--accent); color: #fff; }\n.btn.danger { background: #d32f2f; color: #fff; }\n.btn:disabled { opacity: .55; }\n\n/* search */\n.sform { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }\n.sform .ic { color: var(--muted); }\n.sinput {\n  flex: 1; min-width: 0; height: 40px; border: 1px solid var(--border); border-radius: 20px; padding: 0 14px;\n  background: var(--bg); color: var(--fg); font: inherit; outline: none;\n}\n.sinput:focus { border-color: var(--accent); }\n.schip { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); padding: 6px 12px; }\n.sheet-form .sform { border: 0; background: none; }\n\n/* comments page */\n.phead { background: var(--card); padding: 12px 12px 0; border-bottom: 1px solid var(--border); }\n.phead h1 { font-size: 1.2rem; font-weight: 600; margin: 0 0 6px; line-height: 1.3; overflow-wrap: anywhere; }\n.phead .pmeta a.mod { color: var(--mod); }\n.pmedia {\n  margin: 12px -12px 0; background: #000; position: relative; display: flex; justify-content: center; align-items: center;\n  max-height: 65vh; min-height: 120px; overflow: hidden; cursor: zoom-in;\n}\n.pmedia img { max-width: 100%; max-height: 65vh; object-fit: contain; display: block; }\n.pmedia.blur img { filter: blur(26px); }\n.pmedia-ph { color: #888; padding: 40px; }\n.pmedia-ph .ic { width: 48px; height: 48px; }\n.pbadge {\n  position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;\n  background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; justify-content: center;\n}\n.pbadge .ic { width: 38px; height: 38px; }\n.pcount {\n  position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.7); color: #fff; border-radius: 6px;\n  padding: 3px 8px; font-size: .8rem; display: flex; align-items: center;\n}\n.pcount .ic { width: 16px; height: 16px; }\n.linkcard {\n  display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px; border: 1px solid var(--border);\n  border-radius: 8px; color: var(--fg) !important; text-decoration: none; background: var(--bg); min-width: 0;\n}\n.linkcard img, .lcicon { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; flex: none; }\n.lcicon { display: flex; align-items: center; justify-content: center; background: var(--chip); color: var(--muted); }\n.lctext { display: flex; flex-direction: column; min-width: 0; gap: 2px; }\n.lcdom { font-weight: 600; font-size: .85rem; }\n.lcurl { font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.phead > .md { margin-top: 10px; }\n.pactions { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); margin: 12px -12px 0; padding: 0 4px; height: 50px; }\n.pactions .ib { color: var(--muted); }\n.pactions .ib.up { color: var(--up); }\n.pactions .ib.down { color: var(--down); }\n.pactions .ib.saved { color: #f9a825; }\n.pactions .score { min-width: 34px; text-align: center; font-weight: 600; color: var(--fg); }\n.pactions .score.up { color: var(--up); }\n.pactions .score.down { color: var(--down); }\n.ccount { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: .85rem; }\n.ccount .ic { width: 18px; height: 18px; }\n.csortbar {\n  display: flex; align-items: center; justify-content: space-between; width: calc(100% + 24px); margin: 0 -12px;\n  padding: 10px 14px; font-size: .82rem; color: var(--muted); border-top: 1px solid var(--border);\n}\n.csortbar span { display: flex; align-items: center; gap: 4px; }\n.csortbar .ic { width: 16px; height: 16px; }\n.focusbar { padding: 10px 14px; font-size: .85rem; background: var(--hl); color: var(--fg); border-bottom: 1px solid var(--border); }\n\n.cmts { background: var(--card); }\n.cmain { padding: 8px 12px 9px 11px; border-top: 1px solid var(--border); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }\n.cmts > .cmt:first-child > .cmain { border-top: 0; }\n.cmain:active { background: var(--sel); }\n.chead { font-size: .78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 1px 7px; align-items: center; margin-bottom: 3px; }\n.chead .au { font-weight: 600; color: var(--fg); }\n.chead .au.op { color: var(--op); }\n.chead .au.mod { color: var(--mod); }\n.chead .au.admin { color: #e53935; }\n.chead .au.me { color: var(--up); }\n.optag, .modtag { font-size: .64rem; font-weight: 700; color: #fff; background: var(--op); border-radius: 3px; padding: 0 3px; }\n.modtag { background: var(--mod); }\n.chead .flair { margin: 0; max-width: 40vw; }\n.ccollapsed { color: var(--accent); font-weight: 600; }\n.ccollapsed:empty { display: none; }\n.cmt.collapsed > .cmain > .cbody, .cmt.collapsed > .ckids { display: none; }\n.cmt.collapsed > .cmain .chead { margin: 0; }\n.ckids { margin-left: 11px; border-left: 2px solid var(--dc, #888); }\n.ckids:empty { display: none; }\n.ckids[data-d=\"1\"] { --dc: #e53935; }\n.ckids[data-d=\"2\"] { --dc: #fb8c00; }\n.ckids[data-d=\"3\"] { --dc: #fdd835; }\n.ckids[data-d=\"4\"] { --dc: #43a047; }\n.ckids[data-d=\"5\"] { --dc: #1e88e5; }\n.ckids[data-d=\"6\"] { --dc: #8e24aa; }\n.cmt.focus > .cmain { background: var(--hl); }\n.cmt.flash > .cmain { animation: brflash 1.2s ease-out; }\n@keyframes brflash { from { background: var(--hl); } }\n.more {\n  display: flex; align-items: center; width: 100%; text-align: left; padding: 11px 12px; color: var(--link) !important;\n  font-size: .85rem; border-top: 1px solid var(--border); text-decoration: none; font-weight: 500; min-height: 42px;\n}\n.fab {\n  position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 50px; height: 50px;\n  border-radius: 50%; background: var(--accent); color: #fff; box-shadow: var(--shadow); display: flex;\n  align-items: center; justify-content: center; z-index: 40; opacity: .92;\n}\n\n/* markdown */\n.md { font-size: .94rem; line-height: 1.45; overflow-wrap: anywhere; }\n.md > :first-child { margin-top: 0; }\n.md > :last-child { margin-bottom: 0; }\n.md p { margin: .45em 0; }\n.md a { color: var(--link); }\n.md blockquote { margin: .45em 0; padding: 0 0 0 10px; border-left: 3px solid var(--border); color: var(--muted); }\n.md pre { overflow-x: auto; background: var(--chip); padding: 8px; border-radius: 6px; font-size: .84em; }\n.md code { background: var(--chip); padding: 0 3px; border-radius: 3px; font-size: .88em; }\n.md pre code { background: none; padding: 0; }\n.md table { border-collapse: collapse; display: block; overflow-x: auto; margin: .5em 0; font-size: .9em; }\n.md td, .md th { border: 1px solid var(--border); padding: 3px 7px; }\n.md img { max-width: 100%; }\n.md img.inl { display: block; max-height: 220px; max-width: 100%; border-radius: 6px; margin: 4px 0; }\n.md ul, .md ol { padding-left: 1.4em; margin: .45em 0; }\n.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { font-size: 1.05em; margin: .6em 0 .3em; }\n.md hr { border: 0; border-top: 1px solid var(--border); }\n.md sup { font-size: .8em; }\n.md .md-spoiler-text { background: var(--fg); color: transparent; border-radius: 3px; cursor: pointer; }\n.md .md-spoiler-text * { visibility: hidden; }\n.md .md-spoiler-text.revealed { background: var(--chip); color: inherit; }\n.md .md-spoiler-text.revealed * { visibility: visible; }\n\n/* comment cards (profile / inbox) */\n.ccard { background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 12px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }\n.ccard:active { background: var(--sel); }\n.cctitle { display: flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; margin-bottom: 4px; }\n.cctitle .ic { width: 15px; height: 15px; color: var(--muted); }\n.cctitle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ccard.unread { box-shadow: inset 3px 0 0 var(--accent); }\n.ccard .chead .ic.mi { width: 15px; height: 15px; }\n\n/* overlays */\n.ov { position: fixed; inset: 0; z-index: 100; }\n.sheet-bg { position: absolute; inset: 0; background: rgba(0,0,0,.45); opacity: 0; transition: opacity .2s; }\n.ov.open .sheet-bg { opacity: 1; }\n.sheet {\n  position: absolute; left: 0; right: 0; bottom: 0; max-height: 86vh; overflow-y: auto; overscroll-behavior: contain;\n  background: var(--sheet); color: var(--fg); border-radius: 16px 16px 0 0; transform: translateY(100%);\n  transition: transform .22s ease-out; padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); max-width: 680px; margin: 0 auto;\n}\n.sheet.tall { min-height: 50vh; }\n.ov.open .sheet { transform: none; }\n.sheet::before { content: \"\"; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--faint); opacity: .5; margin: 4px auto 4px; }\n.sheet-title {\n  padding: 10px 18px 8px; font-size: .84rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis;\n  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;\n}\n.sheet-title.big { font-size: 1.15rem; color: var(--fg); font-weight: 600; }\n.sheet-msg { padding: 16px 18px; }\n.sheet-btns { display: flex; justify-content: flex-end; gap: 10px; padding: 8px 16px; }\n.sitem { display: flex; align-items: center; gap: 18px; width: 100%; padding: 0 18px; min-height: 50px; text-align: left; font-size: 1rem; }\n.sitem:active { background: var(--sel); }\n.sitem > span { flex: 1; }\n.sitem .ic { color: var(--muted); }\n.sitem.on > .ic:first-child { color: var(--accent); }\n.sitem .ic.tick { color: var(--accent); }\n.sitem.danger { color: #e53935; }\n.sitem.danger .ic { color: #e53935; }\n.ssep { height: 1px; background: var(--border); margin: 4px 0; }\n.aboutmeta { padding: 0 18px 10px; font-size: .85rem; color: var(--muted); }\n.aboutbody { padding: 0 18px 16px; }\n.seltext {\n  width: calc(100% - 32px); margin: 0 16px; height: 50vh; font: inherit; background: var(--bg); color: var(--fg);\n  border: 1px solid var(--border); border-radius: 8px; padding: 10px; user-select: text; -webkit-user-select: text;\n}\n\n/* drawer */\n.drawer {\n  position: absolute; top: 0; bottom: 0; left: 0; width: min(84vw, 340px); background: var(--sheet); color: var(--fg);\n  transform: translateX(-100%); transition: transform .22s ease-out; overflow-y: auto; overscroll-behavior: contain;\n  padding-bottom: calc(16px + env(safe-area-inset-bottom)); box-shadow: var(--shadow);\n}\n.ov.open .drawer { transform: none; }\n.dhead { background: var(--bar); color: var(--bar-fg); padding: calc(18px + env(safe-area-inset-top)) 6px 8px; }\n.dapp { font-size: 1.25rem; font-weight: 700; padding: 0 12px 10px; }\n.duser { display: flex; align-items: center; gap: 14px; padding: 8px 12px; width: 100%; text-align: left; border-radius: 8px; }\n.duser span { display: flex; flex-direction: column; font-weight: 600; }\n.duser small { font-weight: 400; opacity: .8; font-size: .78rem; }\n.dsearch { display: flex; align-items: center; gap: 10px; margin: 10px 12px 4px; padding: 0 12px; border-radius: 22px; background: var(--chip); color: var(--muted); }\n.dinput { flex: 1; min-width: 0; height: 42px; border: 0; background: none; color: var(--fg); font: inherit; outline: none; }\n.ditem { display: flex; align-items: center; gap: 18px; width: 100%; padding: 0 18px; min-height: 48px; text-align: left; }\n.ditem:active { background: var(--sel); }\n.ditem > span:not(.dsicon) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.ditem > .ic { color: var(--muted); }\n.ditem.sub { min-height: 44px; gap: 14px; }\n.ditem small { color: var(--muted); font-size: .75rem; }\n.dbadge { flex: none !important; background: #ffa000; color: #000; border-radius: 10px; padding: 1px 7px; font-size: .75rem; font-weight: 700; }\n.dsicon { width: 26px; height: 26px; border-radius: 50%; flex: none; object-fit: cover; background: var(--chip); }\n.dsicon.ph { display: flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; color: var(--muted); }\n.dlabel { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 16px 18px 6px; border-top: 1px solid var(--border); margin-top: 6px; }\n.dempty { color: var(--muted); font-size: .85rem; padding: 8px 18px; }\n.dresults:not(:empty) { border-bottom: 1px solid var(--border); padding-bottom: 4px; }\n\n/* settings */\n.srow { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 18px; min-height: 54px; }\n.slabel { display: flex; flex-direction: column; }\n.slabel small { color: var(--muted); font-size: .78rem; }\n.sselect { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); font: inherit; padding: 0 8px; max-width: 52vw; }\n.stoggle { width: 22px; height: 22px; accent-color: var(--accent); }\n.sabout { padding: 14px 18px; font-size: .8rem; color: var(--muted); }\n\n/* composer */\n.composer-wrap { background: transparent; }\n.composer {\n  position: absolute; inset: 0; background: var(--sheet); color: var(--fg); display: flex; flex-direction: column;\n  transform: translateY(100%); transition: transform .22s ease-out;\n}\n.ov.open .composer { transform: none; }\n.chdr { display: flex; align-items: center; gap: 4px; min-height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 10px 0 2px; border-bottom: 1px solid var(--border); }\n.ctitle { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.cquote { max-height: 22vh; overflow: auto; padding: 10px 14px; font-size: .85rem; color: var(--muted); border-bottom: 1px solid var(--border); white-space: pre-wrap; }\n.ctools { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); flex: none; }\n.ctools button { min-width: 46px; height: 42px; padding: 0 10px; font-size: .85rem; color: var(--muted); flex: none; }\n.ctools .tb { font-weight: 800; }\n.ctools .ti { font-style: italic; }\n.ctools .ts { text-decoration: line-through; }\n.ctext { flex: 1; width: 100%; border: 0; padding: 12px 14px; font: inherit; font-size: 1rem; background: transparent; color: var(--fg); resize: none; outline: none; }\n.csubj { border: 0; border-bottom: 1px solid var(--border); padding: 12px 14px; font: inherit; background: transparent; color: var(--fg); outline: none; }\n\n/* toast */\n#br-toast {\n  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 200%);\n  background: #323232; color: #fff; padding: 12px 16px; border-radius: 8px; font-size: .9rem; z-index: 300;\n  transition: transform .22s ease; max-width: 92vw; width: max-content; display: flex; gap: 18px; align-items: center;\n  box-shadow: 0 3px 12px rgba(0,0,0,.4);\n}\n#br-toast.show { transform: translate(-50%, 0); }\n#br-toast button { color: #ffb74d; font-weight: 700; text-transform: uppercase; font-size: .8rem; flex: none; }\n\n/* spinner */\n.spin { width: 30px; height: 30px; border: 3px solid rgba(127,127,127,.3); border-top-color: var(--accent, #e53935); border-radius: 50%; animation: brspin .8s linear infinite; margin: 26px auto; }\n.spin.small { width: 18px; height: 18px; border-width: 2px; margin: 0; }\n@keyframes brspin { to { transform: rotate(360deg); } }\n\n/* media viewer */\n.viewer { position: fixed; inset: 0; z-index: 200; background: #000; color: #fff; opacity: 0; transition: opacity .18s; }\n.viewer.open { opacity: 1; }\n.vstage { position: absolute; inset: 0; overflow: hidden; touch-action: none; }\n.vtrack { position: absolute; inset: 0; will-change: transform; }\n.vslide { position: absolute; top: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }\n.vslide img, .vslide video.gif {\n  width: 100%; height: 100%; object-fit: contain; transform-origin: center center; user-select: none;\n  -webkit-user-select: none; -webkit-user-drag: none; will-change: transform;\n}\n.vslide video.vid { width: 100%; max-height: 100%; background: #000; touch-action: auto; }\n.vslide .spin { position: absolute; left: 50%; top: 50%; margin: -15px 0 0 -15px; }\n.verr { display: flex; flex-direction: column; align-items: center; gap: 14px; color: #bbb; }\n.vbar {\n  position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; padding: env(safe-area-inset-top) 4px 18px;\n  background: linear-gradient(rgba(0,0,0,.65), transparent); transition: opacity .2s;\n}\n.vbar .ib:active { background: rgba(255,255,255,.2); }\n.vcount { flex: 1; min-width: 0; font-size: .9rem; padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.vcap {\n  position: absolute; bottom: 0; left: 0; right: 0; padding: 28px 16px calc(16px + env(safe-area-inset-bottom));\n  background: linear-gradient(transparent, rgba(0,0,0,.75)); font-size: .9rem; transition: opacity .2s; pointer-events: none;\n}\n.vcap:empty { display: none; }\n.vnav {\n  position: absolute; top: 50%; margin-top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.45);\n  color: #fff; display: flex; align-items: center; justify-content: center; transition: opacity .2s;\n}\n.vnav.prev { left: 8px; }\n.vnav.next { right: 8px; }\n.viewer.noui .vbar, .viewer.noui .vcap, .viewer.noui .vnav { opacity: 0; pointer-events: none; }\n";
 // ---- 01-util.js ----
 /* ---------- small helpers ---------- */
@@ -319,29 +319,23 @@ function jsonPath(path) {
   return p ? p + '.json' : '/.json';
 }
 
-// Ways to make a GET request. Reddit sometimes refuses one form (e.g. blocks a listing's
-// JSON on old.reddit.com) while accepting another, so on a refusal we try the next one
-// and remember whichever worked.
-const GET_VARIANTS = [
-  { name: 'default' },
-  { name: 'simple', simple: true },
-  { name: 'alt-host', alt: true },
-  { name: 'alt-host-anon', alt: true, anon: true },
-];
-let getVariant = 0;
-try { getVariant = Number(sessionStorage.getItem('br:getv')) || 0; } catch (e) { /* ignore */ }
+function textSnippet(text) {
+  return String(text || '')
+    .replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200);
+}
 
-function buildGetUrl(path, params, v) {
-  let p = path;
-  if (v.simple) p = p.replace(/\/hot\/?$/, '') || '/';
-  let origin = location.origin;
-  if (v.alt) origin = /^old\./.test(location.hostname) ? 'https://www.reddit.com' : 'https://old.reddit.com';
-  const url = new URL(jsonPath(p), origin);
+function buildGetUrl(path, params, simple) {
+  const p = simple ? path.replace(/\/hot\/?$/, '') || '/' : path;
+  const url = new URL(jsonPath(p), location.origin);
   if (params) {
     for (const k in params) {
       let val = params[k];
       if (val == null || val === '') continue;
-      if (v.simple && k === 'limit' && Number(val) > 25) val = 25;
+      if (simple && k === 'limit' && Number(val) > 25) val = 25;
       url.searchParams.set(k, val);
     }
   }
@@ -349,57 +343,74 @@ function buildGetUrl(path, params, v) {
   return url.href;
 }
 
-async function apiGet(path, params) {
-  const order = [getVariant].concat(GET_VARIANTS.map((_, i) => i).filter((i) => i !== getVariant));
+/** Reddit's JSON API. Throws ApiError (code 403 / 'blocked' when Reddit refuses it). */
+async function jsonGet(path, params) {
   const tried = [];
   let lastErr = null;
-  for (const idx of order) {
-    const v = GET_VARIANTS[idx];
-    const url = buildGetUrl(path, params, v);
+  for (const simple of [false, true]) {
+    const url = buildGetUrl(path, params, simple);
     let res;
     try {
-      const opts = { credentials: v.anon ? 'omit' : 'include' };
-      if (!v.simple) opts.headers = { Accept: 'application/json' };
+      const opts = { credentials: 'include' };
+      if (!simple) opts.headers = { Accept: 'application/json' };
       res = await fetch(url, opts);
     } catch (e) {
-      tried.push(v.name + ': ' + url + ' → network/CORS error');
-      if (!lastErr) lastErr = new ApiError('Network error. Check your connection and try again.', 'network');
-      continue;
+      throw new ApiError('Network error. Check your connection and try again.', 'network');
     }
     if (/\/over18/.test(res.url)) throw new ApiError('This community is marked as 18+.', 'over18');
     const text = await res.text();
     let json = null;
     try { json = JSON.parse(text); } catch (e) { /* not json */ }
-    if (res.ok && json) {
-      if (idx !== getVariant) {
-        getVariant = idx;
-        try { sessionStorage.setItem('br:getv', String(idx)); } catch (e) { /* ignore */ }
-      }
-      return json;
-    }
+    if (res.ok && json) return json;
     const reason = json && json.reason;
     if (reason === 'private') throw new ApiError('This community is private.', 'private');
     if (reason === 'quarantined') throw new ApiError('This community is quarantined. Open it on reddit.com to opt in.', 'quarantined');
     if (reason === 'banned') throw new ApiError('This community has been banned.', 'banned');
     if (reason === 'gated') throw new ApiError('This community requires opting in on reddit.com.', 'gated');
     if (res.status === 404) throw new ApiError('Not found.', 404);
-    const snippet = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
-    tried.push(v.name + ': ' + url + ' → ' + res.status + (snippet ? ' "' + snippet + '"' : ''));
-    if (res.status === 429) lastErr = new ApiError('Reddit is rate-limiting requests. Wait a moment and retry.', 429);
-    else if (res.status === 403) lastErr = new ApiError('Reddit refused the request (403).', 403);
-    else lastErr = new ApiError(res.ok ? 'Unexpected response from Reddit.' : 'Reddit returned an error (' + res.status + ').', res.status);
-    // only refusals/odd responses are worth retrying another way
-    if (res.status !== 403 && res.status !== 401 && res.ok === false && res.status !== 429) break;
+    if (res.status === 429) throw new ApiError('Reddit is rate-limiting requests. Wait a moment and retry.', 429);
+    tried.push('json' + (simple ? ' (simple)' : '') + ': ' + url + ' → ' + res.status + ' "' + textSnippet(text) + '"');
+    lastErr = new ApiError(res.status === 403 ? 'Reddit refused the request (403).' : 'Unexpected response from Reddit (' + res.status + ').',
+      res.status === 403 || (res.ok && !json) ? 'blocked' : res.status);
+    if (lastErr.code !== 'blocked') break;
   }
-  lastErr = lastErr || new ApiError('Request failed.', 'unknown');
   lastErr.details = tried.join('\n');
   throw lastErr;
+}
+
+// Reddit blocks the JSON feed for posts/comments for some accounts. When that happens we read
+// the same data from old.reddit.com's regular pages instead (see 02b-html.js).
+let htmlMode = false;
+try { htmlMode = sessionStorage.getItem('br:html') === '1'; } catch (e) { /* ignore */ }
+
+async function apiGet(path, params) {
+  const convertible = htmlConvertible(path);
+  if (convertible && htmlMode) return htmlGet(path, params);
+  try {
+    return await jsonGet(path, params);
+  } catch (e) {
+    if (!convertible || e.code !== 'blocked') throw e;
+    htmlMode = true;
+    try { sessionStorage.setItem('br:html', '1'); } catch (err) { /* ignore */ }
+    try {
+      return await htmlGet(path, params);
+    } catch (e2) {
+      e2.details = (e.details ? e.details + '\n' : '') + (e2.details || '');
+      throw e2;
+    }
+  }
 }
 
 let mePromise = null;
 function getMe(force) {
   if (!mePromise || force) {
-    mePromise = apiGet('/api/me').then((j) => (j && j.data && j.data.name ? j.data : null)).catch(() => null);
+    mePromise = jsonGet('/api/me')
+      .then((j) => (j && j.data && j.data.name ? j.data : null))
+      .catch(() => htmlDoc('/message/unread/').then(meFromDoc).catch(() => null))
+      .then((me) => {
+        meSync = me;
+        return me;
+      });
   }
   return mePromise;
 }
@@ -463,9 +474,14 @@ const api = {
     return t ? t.data : null;
   },
   async moreChildren(linkFullname, ids, sort) {
-    const j = await apiGet('/api/morechildren', {
-      api_type: 'json', link_id: linkFullname, children: ids.join(','), sort, limit_children: 'false',
-    });
+    const data = { api_type: 'json', link_id: linkFullname, children: ids.join(','), sort, limit_children: 'false' };
+    let j;
+    try {
+      j = await jsonGet('/api/morechildren', data);
+    } catch (e) {
+      if (e.code !== 'blocked') throw e;
+      j = await apiPost('/api/morechildren', data); // old.reddit's own pages use POST
+    }
     return (j.json && j.json.data && j.json.data.things) || [];
   },
 };
@@ -502,6 +518,488 @@ function requireLogin(e) {
 
 function goLogin() {
   location.href = 'https://www.reddit.com/login/?dest=' + encodeURIComponent(location.href);
+}
+
+// ---- 02b-html.js ----
+/* ---------- Reading data from old.reddit.com's regular HTML pages ----------
+ * Used when Reddit refuses the JSON feed. Each parser returns the same shapes as Reddit's
+ * JSON API, so the views don't care where the data came from.
+ */
+
+function htmlConvertible(path) {
+  const p = path.replace(/\.json$/, '').replace(/\/+$/, '') || '/';
+  if (/^\/comments\/[a-z0-9]+$/i.test(p)) return true;
+  if (/^\/(api|prefs)\b/.test(p)) return false;
+  if (/^\/r\/[^/]+\/about/.test(p) || /^\/user\/[^/]+\/about/.test(p)) return false;
+  if (p === '/subreddits/search') return false;
+  if (p === '/subreddits/mine/subscriber') return true;
+  return p === '/' || /^\/(r|user|u|message|search|hot|new|rising|top|controversial|best)\b/.test(p);
+}
+
+const absUrl = (u) => {
+  if (!u) return '';
+  if (u.startsWith('//')) return 'https:' + u;
+  if (u.startsWith('/')) return location.origin + u;
+  return u;
+};
+
+function relPath(u) {
+  try {
+    const x = new URL(u, location.origin);
+    return x.pathname + x.search;
+  } catch (e) {
+    return u;
+  }
+}
+
+/* --- loading pages --- */
+
+const PAGE_MARKERS = '#siteTable, .commentarea, .search-result-listing, #sr-header-area, .content .sitetable';
+
+async function htmlDoc(path, params) {
+  const url = new URL(path, location.origin);
+  if (params) for (const k in params) if (params[k] != null && params[k] !== '') url.searchParams.set(k, params[k]);
+  const tried = [];
+  // 1. a normal background request for the page
+  try {
+    const res = await fetch(url.href, { credentials: 'include', headers: { Accept: 'text/html' } });
+    if (/\/over18/.test(res.url)) throw new ApiError('This community is marked as 18+.', 'over18');
+    const text = await res.text();
+    if (res.ok) {
+      const doc = new DOMParser().parseFromString(text, 'text/html');
+      if (doc.querySelector(PAGE_MARKERS)) {
+        noteMe(doc);
+        return doc;
+      }
+    }
+    tried.push('page: ' + url.href + ' → ' + res.status + ' "' + textSnippet(text) + '"');
+  } catch (e) {
+    if (e.code === 'over18') throw e;
+    tried.push('page: ' + url.href + ' → network error');
+  }
+  // 2. load it like a real page visit, in a hidden frame (scripts disabled)
+  try {
+    const doc = await frameDoc(url.href);
+    if (doc.querySelector(PAGE_MARKERS)) {
+      noteMe(doc);
+      return doc;
+    }
+    if (doc.querySelector('form[action*="over18"]') || /\/over18/.test(doc.URL || '')) {
+      throw new ApiError('This community is marked as 18+.', 'over18');
+    }
+    tried.push('frame: ' + url.href + ' → "' + textSnippet(doc.body ? doc.body.innerHTML : '') + '"');
+  } catch (e) {
+    if (e.code === 'over18') throw e;
+    tried.push('frame: ' + url.href + ' → ' + (e.message || 'failed'));
+  }
+  const err = new ApiError('Reddit refused to load this page.', 'blocked');
+  err.details = tried.join('\n');
+  throw err;
+}
+
+function frameDoc(url) {
+  return new Promise((resolve, reject) => {
+    const f = document.createElement('iframe');
+    f.setAttribute('data-br', '');
+    f.setAttribute('sandbox', 'allow-same-origin'); // no scripts, but same-origin so we can read it
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:400px;height:300px;border:0;visibility:hidden';
+    const timer = setTimeout(() => {
+      f.remove();
+      reject(new Error('timed out'));
+    }, 25000);
+    f.addEventListener('load', () => {
+      clearTimeout(timer);
+      try {
+        const src = f.contentDocument;
+        const doc = document.implementation.createHTMLDocument('');
+        doc.replaceChild(doc.importNode(src.documentElement, true), doc.documentElement);
+        Object.defineProperty(doc, 'URL', { value: f.contentWindow.location.href });
+        resolve(doc);
+      } catch (e) {
+        reject(e);
+      } finally {
+        setTimeout(() => f.remove(), 0);
+      }
+    });
+    f.src = url;
+    document.body.appendChild(f);
+  });
+}
+
+/* --- logged-in user, from the page config --- */
+
+function meFromDoc(doc) {
+  let modhash = null;
+  let name = null;
+  for (const s of doc.querySelectorAll('script')) {
+    const t = s.textContent;
+    if (!t.includes('"modhash"')) continue;
+    const mh = /"modhash":\s*"([^"]*)"/.exec(t);
+    const lg = /"logged":\s*"([^"]+)"/.exec(t);
+    modhash = mh ? mh[1] : null;
+    name = lg ? lg[1] : null;
+    break;
+  }
+  if (!name) {
+    const u = doc.querySelector('#header-bottom-right .user a');
+    if (u && !/login|register/i.test(u.getAttribute('href') || '')) name = u.textContent.trim();
+  }
+  if (!name || !modhash) return null;
+  const countEl = doc.querySelector('#header-bottom-right .message-count');
+  const karma = doc.querySelector('#header-bottom-right .userkarma');
+  return {
+    name,
+    modhash,
+    inbox_count: countEl ? Number(countEl.textContent) || 0 : 0,
+    has_mail: !!doc.querySelector('#mail.havemail'),
+    link_karma: karma ? Number(karma.textContent.replace(/[^\d]/g, '')) || 0 : 0,
+    comment_karma: 0,
+  };
+}
+
+function noteMe(doc) {
+  const me = meFromDoc(doc);
+  if (!me) return;
+  if (meSync && meSync.name === me.name) meSync.modhash = me.modhash;
+  else if (!meSync) {
+    meSync = me;
+    mePromise = Promise.resolve(me);
+    if (typeof updateBadge === 'function') updateBadge();
+  }
+}
+
+/* --- media found in a post's expando --- */
+
+function expandoDoc(el) {
+  const exp = el.querySelector(':scope > .entry .expando, :scope .expando');
+  if (!exp) return null;
+  const cached = exp.getAttribute('data-cachedhtml');
+  if (cached) return new DOMParser().parseFromString(cached, 'text/html').body;
+  return exp;
+}
+
+function collectImages(root) {
+  // group preview.redd.it / i.redd.it URLs by media id, keeping the largest version
+  const byId = new Map();
+  const consider = (u, node) => {
+    if (!u) return;
+    const url = absUrl(u);
+    let x;
+    try { x = new URL(url); } catch (e) { return; }
+    if (!/^(preview|i)\.redd\.it$/.test(x.hostname)) return;
+    const id = x.pathname.split('/').pop().replace(/\.[a-z0-9]+$/i, '').replace(/^.*-/, '');
+    if (!id || /^(award|emoji)/i.test(id)) return;
+    const w = x.searchParams.has('width') ? Number(x.searchParams.get('width')) : 99999;
+    const cur = byId.get(id);
+    const capEl = node.closest && node.closest('[class*="gallery"]');
+    const capNode = capEl && capEl.querySelector('[class*="caption"]');
+    if (!cur || w > cur.w) byId.set(id, { url, w, caption: (cur && cur.caption) || (capNode ? capNode.textContent.trim() : undefined) });
+  };
+  root.querySelectorAll('a[href], img[src], [data-src]').forEach((n) => {
+    consider(n.getAttribute('href'), n);
+    consider(n.getAttribute('src'), n);
+    consider(n.getAttribute('data-src'), n);
+  });
+  return Array.from(byId.values());
+}
+
+/* --- posts --- */
+
+function parseLinkThing(el) {
+  const d = el.dataset;
+  const name = d.fullname;
+  const titleA = el.querySelector('a.title');
+  const midcol = el.querySelector(':scope > .midcol');
+  const likes = midcol ? (midcol.classList.contains('likes') ? true : midcol.classList.contains('dislikes') ? false : null) : null;
+  const thumbImg = el.querySelector(':scope > a.thumbnail img');
+  const flair = el.querySelector('.linkflairlabel');
+  const time = el.querySelector('.tagline time');
+  const url = absUrl(d.url || (titleA && titleA.getAttribute('href')) || '');
+  const isSelf = el.classList.contains('self') || /^self\./.test(d.domain || '');
+  const scoreEl = el.querySelector(':scope > .midcol .score.unvoted') || el.querySelector('.score.unvoted');
+  let score = d.score != null && d.score !== '' ? Number(d.score) : NaN;
+  if (isNaN(score) && scoreEl) score = Number(scoreEl.getAttribute('title') || scoreEl.textContent) || 0;
+  let numComments = Number(d.commentsCount);
+  if (isNaN(numComments)) {
+    const c = el.querySelector('a.comments');
+    numComments = c ? Number((c.textContent.match(/\d[\d,]*/) || ['0'])[0].replace(/,/g, '')) : 0;
+  }
+  const post = {
+    _html: true,
+    id: name.slice(3),
+    name,
+    title: titleA ? titleA.textContent.trim() : '',
+    subreddit: d.subreddit || '',
+    author: d.author || '[deleted]',
+    score: isNaN(score) ? 0 : score,
+    num_comments: numComments,
+    created_utc: d.timestamp ? Number(d.timestamp) / 1000 : time ? Date.parse(time.getAttribute('datetime')) / 1000 : 0,
+    url,
+    domain: d.domain || domainOf(url),
+    permalink: d.permalink || relPath((el.querySelector('a.comments') || {}).href || ''),
+    is_self: isSelf,
+    over_18: d.nsfw === 'true' || el.classList.contains('over18'),
+    spoiler: d.spoiler === 'true' || el.classList.contains('spoiler'),
+    stickied: el.classList.contains('stickied'),
+    locked: el.classList.contains('locked'),
+    saved: el.classList.contains('saved'),
+    hidden: el.classList.contains('hidden'),
+    likes,
+    link_flair_text: flair ? (flair.getAttribute('title') || flair.textContent).trim() : null,
+    thumbnail: thumbImg ? absUrl(thumbImg.getAttribute('src')) : isSelf ? 'self' : 'default',
+    is_gallery: d.isGallery === 'true' || /\/gallery\//.test(url),
+    distinguished: el.querySelector('.tagline a.author.moderator') ? 'moderator' : null,
+  };
+
+  const exp = expandoDoc(el);
+  if (exp) {
+    const md = exp.querySelector('.usertext-body .md');
+    if (md) post.selftext_html = '<div class="md">' + md.innerHTML + '</div>';
+    const ta = exp.querySelector('.usertext-edit textarea');
+    if (ta) post.selftext = ta.textContent;
+    else if (md) post.selftext = md.textContent;
+  }
+
+  const vm = /v\.redd\.it\/([a-z0-9]+)/i.exec(url);
+  if (vm) {
+    const player = exp && exp.querySelector('[data-hls-url]');
+    const base = 'https://v.redd.it/' + vm[1] + '/';
+    post.secure_media = {
+      reddit_video: {
+        hls_url: player ? absUrl(player.getAttribute('data-hls-url')) : base + 'HLSPlaylist.m3u8',
+        fallback_url: base + 'DASH_720.mp4',
+        fallbacks: ['DASH_720.mp4', 'DASH_480.mp4', 'DASH_1080.mp4', 'DASH_360.mp4', 'DASH_240.mp4'].map((f) => base + f),
+      },
+    };
+    post.is_video = true;
+  } else if (exp) {
+    const imgs = collectImages(exp);
+    if (post.is_gallery && imgs.length) {
+      post._media = { kind: 'gallery', items: imgs.map((x) => ({ type: 'image', src: x.url, caption: x.caption })) };
+    }
+    if (imgs.length) post.preview = { images: [{ source: { url: imgs[0].url }, resolutions: [] }] };
+  }
+  return post;
+}
+
+function parseSearchResult(el) {
+  const d = el.dataset;
+  const titleA = el.querySelector('a.search-title');
+  const commentsA = el.querySelector('a.search-comments');
+  const linkA = el.querySelector('a.search-link');
+  const time = el.querySelector('.search-time time, time');
+  const thumbImg = el.querySelector('a.thumbnail img');
+  const sub = el.querySelector('.search-subreddit-link');
+  const author = el.querySelector('.search-author a.author, a.author');
+  const permalink = relPath((commentsA && commentsA.getAttribute('href')) || (titleA && titleA.getAttribute('href')) || '');
+  const url = absUrl((linkA && linkA.getAttribute('href')) || (titleA && titleA.getAttribute('href')) || '');
+  const isSelf = !linkA;
+  return {
+    _html: true,
+    id: (d.fullname || '').slice(3),
+    name: d.fullname,
+    title: titleA ? titleA.textContent.trim() : '',
+    subreddit: sub ? sub.textContent.trim().replace(/^\/?r\//, '') : '',
+    author: author ? author.textContent.trim() : '[deleted]',
+    score: Number(((el.querySelector('.search-score') || {}).textContent || '').replace(/[^\d-]/g, '')) || 0,
+    num_comments: Number(((commentsA || {}).textContent || '').replace(/[^\d]/g, '')) || 0,
+    created_utc: time ? Date.parse(time.getAttribute('datetime')) / 1000 : 0,
+    url: isSelf ? location.origin + permalink : url,
+    domain: isSelf ? 'self' : domainOf(url),
+    permalink,
+    is_self: isSelf,
+    over_18: !!el.querySelector('.nsfw-stamp'),
+    thumbnail: thumbImg ? absUrl(thumbImg.getAttribute('src')) : 'default',
+    likes: null,
+  };
+}
+
+/* --- comments --- */
+
+function scoreOf(tagline) {
+  const el = tagline && (tagline.querySelector('.score.unvoted') || tagline.querySelector('.score'));
+  if (!el) return 0;
+  const t = el.getAttribute('title');
+  if (t && /^-?\d+$/.test(t)) return Number(t);
+  return Number((el.textContent.match(/-?\d[\d,]*/) || ['0'])[0].replace(/,/g, '')) || 0;
+}
+
+function parseCommentThing(el, ctx, depth, parentName) {
+  const entry = el.querySelector(':scope > .entry') || el;
+  const tag = entry.querySelector('.tagline');
+  const authorA = tag && tag.querySelector('a.author');
+  const midcol = el.querySelector(':scope > .midcol');
+  const md = entry.querySelector('.usertext-body .md');
+  const ta = entry.querySelector('.usertext-edit textarea');
+  const time = tag && tag.querySelector('time:not(.edited-timestamp)');
+  const flair = tag && tag.querySelector('.flair');
+  const name = el.dataset.fullname;
+  const d = {
+    id: name.slice(3),
+    name,
+    author: el.classList.contains('deleted') ? '[deleted]' : el.dataset.author || (authorA ? authorA.textContent.trim() : '[deleted]'),
+    body: ta ? ta.textContent : md ? md.textContent : '',
+    body_html: md ? '<div class="md">' + md.innerHTML + '</div>' : '<div class="md"><p>[deleted]</p></div>',
+    score: scoreOf(tag),
+    score_hidden: !!(tag && tag.querySelector('.score-hidden')),
+    created_utc: time ? Date.parse(time.getAttribute('datetime')) / 1000 : 0,
+    edited: !!(tag && tag.querySelector('.edited-timestamp')),
+    likes: midcol ? (midcol.classList.contains('likes') ? true : midcol.classList.contains('dislikes') ? false : null) : null,
+    saved: el.classList.contains('saved'),
+    stickied: el.classList.contains('stickied'),
+    distinguished: authorA && authorA.classList.contains('moderator') ? 'moderator' : authorA && authorA.classList.contains('admin') ? 'admin' : null,
+    author_flair_text: flair ? flair.textContent.trim() : null,
+    permalink: el.dataset.permalink || '',
+    subreddit: el.dataset.subreddit || '',
+    depth,
+    parent_id: parentName,
+    replies: '',
+  };
+  const child = el.querySelector(':scope > .child');
+  if (child && ctx) {
+    const table = child.querySelector(':scope > .sitetable');
+    const kids = table ? parseCommentTable(table, ctx, depth + 1, name) : [];
+    const deep = child.querySelector(':scope > .deepthread a, :scope > .sitetable > .deepthread a');
+    if (deep && !kids.some((k) => k.kind === 'more' && k.data.id === '_')) {
+      kids.push({ kind: 'more', data: { count: 0, children: [], id: '_', parent_id: name, depth: depth + 1 } });
+    }
+    if (kids.length) d.replies = { kind: 'Listing', data: { children: kids } };
+  }
+  return d;
+}
+
+function parseCommentTable(table, ctx, depth, parentName) {
+  const out = [];
+  for (const el of table.children) {
+    if (!el.classList.contains('thing')) {
+      if (el.classList.contains('deepthread')) out.push({ kind: 'more', data: { count: 0, children: [], id: '_', parent_id: parentName, depth } });
+      continue;
+    }
+    if (el.classList.contains('morechildren')) {
+      const a = el.querySelector('a[onclick*="morechildren"]');
+      const m = a && /morechildren\(\s*this\s*,\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'([^']*)'/.exec(a.getAttribute('onclick'));
+      const ids = m ? m[1].split(',').filter(Boolean) : [];
+      const cm = a && /\((\d+)/.exec(a.textContent);
+      if (ids.length) out.push({ kind: 'more', data: { count: cm ? Number(cm[1]) : ids.length, children: ids, id: ids[0], parent_id: parentName, depth } });
+      else out.push({ kind: 'more', data: { count: 0, children: [], id: '_', parent_id: parentName, depth } });
+      continue;
+    }
+    if (el.classList.contains('comment')) out.push({ kind: 't1', data: parseCommentThing(el, ctx, depth, parentName) });
+  }
+  return out;
+}
+
+function parseCommentsDoc(doc) {
+  const linkEl = doc.querySelector('#siteTable > .thing.link, .thing.link');
+  if (!linkEl) {
+    const err = new ApiError('Could not read this thread.', 'parse');
+    err.details = 'page: "' + textSnippet(doc.body ? doc.body.innerHTML : '') + '"';
+    throw err;
+  }
+  const post = parseLinkThing(linkEl);
+  const table = doc.querySelector('.commentarea > .sitetable');
+  const children = table ? parseCommentTable(table, { post }, 0, post.name) : [];
+  return [
+    { kind: 'Listing', data: { children: [{ kind: 't3', data: post }] } },
+    { kind: 'Listing', data: { children } },
+  ];
+}
+
+/* --- listings, inbox, subscriptions --- */
+
+function nextAfter(doc) {
+  const a = doc.querySelector('.nav-buttons .next-button a, .nextprev a[rel~="next"]');
+  if (!a) return null;
+  try { return new URL(a.getAttribute('href'), location.origin).searchParams.get('after'); } catch (e) { return null; }
+}
+
+function parseListingDoc(doc) {
+  const children = [];
+  const things = doc.querySelectorAll('#siteTable > .thing, .search-result-listing .search-result-link');
+  for (const el of things) {
+    if (el.classList.contains('promoted') || el.dataset.promoted === 'true' || el.classList.contains('promotedlink')) continue;
+    if (!el.dataset.fullname) continue;
+    if (el.classList.contains('search-result')) children.push({ kind: 't3', data: parseSearchResult(el) });
+    else if (el.classList.contains('link')) children.push({ kind: 't3', data: parseLinkThing(el) });
+    else if (el.classList.contains('comment')) {
+      const c = parseCommentThing(el, null, 0, null);
+      const pt = el.querySelector('.parent a.title');
+      c.link_title = pt ? pt.textContent.trim() : '';
+      if (!c.permalink) {
+        const bl = el.querySelector('a.bylink');
+        c.permalink = bl ? relPath(bl.getAttribute('href')) : '';
+      }
+      children.push({ kind: 't1', data: c });
+    }
+  }
+  return { kind: 'Listing', data: { after: nextAfter(doc), children } };
+}
+
+function parseInboxDoc(doc) {
+  const children = [];
+  for (const el of doc.querySelectorAll('#siteTable > .thing')) {
+    const name = el.dataset.fullname;
+    if (!name) continue;
+    const md = el.querySelector('.md');
+    const authorA = el.querySelector('.tagline a.author, .sender a.author');
+    const time = el.querySelector('time');
+    const subj = el.querySelector('.subject');
+    const ctxA = el.querySelector('a.bylink[href*="context"], ul.flat-list a[href*="context="]');
+    const isComment = name.startsWith('t1_') || el.classList.contains('was-comment');
+    const titleA = subj && subj.querySelector('a');
+    const d = {
+      name,
+      author: el.dataset.author || (authorA ? authorA.textContent.trim() : ''),
+      subject: subj ? (subj.firstChild && subj.firstChild.nodeType === 3 ? subj.firstChild.textContent.trim() : subj.textContent.trim()) : '',
+      body: md ? md.textContent : '',
+      body_html: md ? '<div class="md">' + md.innerHTML + '</div>' : '',
+      created_utc: time ? Date.parse(time.getAttribute('datetime')) / 1000 : 0,
+      new: el.classList.contains('new') || el.classList.contains('unread'),
+      subreddit: el.dataset.subreddit || '',
+      link_title: titleA ? titleA.textContent.trim() : '',
+      context: ctxA ? relPath(ctxA.getAttribute('href')) : el.dataset.permalink || '',
+    };
+    if (/comment reply/i.test(d.subject)) d.subject = 'comment reply';
+    else if (/post reply/i.test(d.subject)) d.subject = 'post reply';
+    else if (/mention/i.test(d.subject)) d.subject = 'username mention';
+    children.push({ kind: isComment ? 't1' : 't4', data: d });
+  }
+  return { kind: 'Listing', data: { after: nextAfter(doc), children } };
+}
+
+function parseSubscriptionsDoc(doc) {
+  const names = new Set();
+  const skip = /^(popular|all|random|randnsfw|friends|mod|myrandom|users)$/i;
+  doc.querySelectorAll('#sr-header-area .drop-choices a.choice, #sr-header-area .sr-list a').forEach((a) => {
+    const m = /\/r\/([^/?#]+)/.exec(a.getAttribute('href') || '');
+    if (m && !skip.test(m[1])) names.add(m[1]);
+  });
+  return {
+    kind: 'Listing',
+    data: { after: null, children: Array.from(names).map((n) => ({ kind: 't5', data: { display_name: n, subreddit_type: 'public' } })) },
+  };
+}
+
+async function htmlGet(path, params) {
+  params = Object.assign({}, params || {});
+  delete params.raw_json;
+  delete params.mark;
+  delete params.include_over_18;
+  if (params.limit && Number(params.limit) > 100) params.limit = 100;
+  let p = path.replace(/\.json$/, '').replace(/\/+$/, '');
+  const cm = /^\/comments\/([a-z0-9]+)$/i.exec(p);
+  if (cm) {
+    if (params.comment) {
+      p = '/comments/' + cm[1] + '/_/' + params.comment;
+      delete params.comment;
+    }
+    return parseCommentsDoc(await htmlDoc(p + '/', params));
+  }
+  if (p === '/subreddits/mine/subscriber') return parseSubscriptionsDoc(await htmlDoc('/subreddits/mine/'));
+  const doc = await htmlDoc((p || '') + '/', params);
+  if (/^\/message\b/.test(p)) return parseInboxDoc(doc);
+  return parseListingDoc(doc);
 }
 
 // ---- 03-ui.js ----
@@ -988,6 +1486,7 @@ function metaItem(m, caption) {
 
 function mediaFromPost(post) {
   if (!post) return null;
+  if (post._media) return post._media;
   const p = (post.crosspost_parent_list && post.crosspost_parent_list[0]) || post;
   if (p.is_gallery && p.media_metadata) {
     const order = (p.gallery_data && p.gallery_data.items) || Object.keys(p.media_metadata).map((id) => ({ media_id: id }));
@@ -998,7 +1497,7 @@ function mediaFromPost(post) {
   if (rv) {
     return {
       kind: 'video',
-      items: [{ type: 'video', hls: rv.hls_url, mp4: rv.fallback_url, w: rv.width, h: rv.height, poster: previewSrc(p, 960), gif: !!rv.is_gif }],
+      items: [{ type: 'video', hls: rv.hls_url, mp4: rv.fallback_url, mp4s: rv.fallbacks, w: rv.width, h: rv.height, poster: previewSrc(p, 960), gif: !!rv.is_gif }],
     };
   }
   const url = p.url_overridden_by_dest || p.url || '';
@@ -1051,6 +1550,7 @@ function mediaFromUrl(url, post) {
 }
 
 function thumbFor(post) {
+  if (post._html && /^https?:/.test(post.thumbnail || '')) return post.thumbnail;
   if (post.is_gallery) {
     const g = galleryFirstPreview(post, 140);
     if (g) return g;
@@ -1141,20 +1641,29 @@ function openViewer(media, opts) {
     } else {
       const v = h('video', { class: 'vid', controls: true, loop: true, playsinline: true, preload: 'auto', poster: it.poster });
       v.muted = settings.muteVideos;
+      const useMp4 = () => {
+        if (it.mp4s && it.mp4s.length) {
+          // several candidate qualities: the browser picks the first one that loads
+          v.removeAttribute('src');
+          it.mp4s.forEach((u) => v.appendChild(h('source', { src: u, type: 'video/mp4' })));
+          v.lastChild.addEventListener('error', fail);
+          v.load();
+        } else v.src = it.mp4;
+        s.audio = attachAudio(v, it.mp4 || (it.mp4s && it.mp4s[0]));
+      };
+      let usingHls = false;
       if (it.hls && canPlayHls()) {
+        usingHls = true;
         v.src = it.hls;
-      } else {
-        v.src = it.mp4;
-        s.audio = attachAudio(v, it.mp4);
-      }
+      } else useMp4();
       v.addEventListener('loadeddata', () => spin.remove());
       v.addEventListener('error', () => {
         // HLS failed: fall back to the MP4 + separate audio track
-        if (v.src === it.hls && it.mp4) {
-          v.src = it.mp4;
-          s.audio = attachAudio(v, it.mp4);
+        if (usingHls && (it.mp4 || it.mp4s)) {
+          usingHls = false;
+          useMp4();
           if (i === index) v.play().catch(() => {});
-        } else fail();
+        } else if (!it.mp4s) fail();
       });
       s.el.appendChild(v);
       s.media = v;
@@ -2060,8 +2569,10 @@ function postHeader(post, ctx) {
 
   if (media) {
     const src = (post.is_gallery || (xp && xp.is_gallery)) ? galleryFirstPreview(xp && xp.is_gallery ? xp : post, 960) : previewSrc(xp || post, 960);
+    const first = media.items[0];
+    const src2 = src || (first.type === 'image' ? first.src : null) || first.poster || thumbFor(post);
     const box = h('div', { class: 'pmedia' + ((post.over_18 && settings.blurNsfw) || post.spoiler ? ' blur' : '') });
-    if (src) box.appendChild(h('img', { src, alt: '' }));
+    if (src2) box.appendChild(h('img', { src: src2, alt: '' }));
     else box.appendChild(h('div', { class: 'pmedia-ph' }, icon(media.kind === 'image' ? 'image' : 'play')));
     if (media.kind === 'video' || media.kind === 'gif') box.appendChild(h('span', { class: 'pbadge' }, icon('play')));
     if (media.kind === 'gallery') box.appendChild(h('span', { class: 'pcount' }, icon('gallery'), ' ' + media.items.length));
@@ -2316,8 +2827,11 @@ function moreEl(m, ctx, depth) {
       if (rest.length) frag.appendChild(moreEl(Object.assign({}, m, { children: rest, count: Math.max(0, (m.count || 0) - ids.length) }), ctx, depth));
       btn.replaceWith(frag);
     } catch (e) {
+      // couldn't load them inline: open the thread that contains them instead
       btn.disabled = false;
-      btn.textContent = 'Failed to load. Tap to retry.';
+      btn.textContent = 'Load more comments';
+      const target = m.parent_id && m.parent_id.startsWith('t1_') ? parentShort : ids[0];
+      navigate(ctx.post.permalink + target + '/');
     }
   });
   return btn;

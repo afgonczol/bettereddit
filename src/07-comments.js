@@ -117,8 +117,10 @@ function postHeader(post, ctx) {
 
   if (media) {
     const src = (post.is_gallery || (xp && xp.is_gallery)) ? galleryFirstPreview(xp && xp.is_gallery ? xp : post, 960) : previewSrc(xp || post, 960);
+    const first = media.items[0];
+    const src2 = src || (first.type === 'image' ? first.src : null) || first.poster || thumbFor(post);
     const box = h('div', { class: 'pmedia' + ((post.over_18 && settings.blurNsfw) || post.spoiler ? ' blur' : '') });
-    if (src) box.appendChild(h('img', { src, alt: '' }));
+    if (src2) box.appendChild(h('img', { src: src2, alt: '' }));
     else box.appendChild(h('div', { class: 'pmedia-ph' }, icon(media.kind === 'image' ? 'image' : 'play')));
     if (media.kind === 'video' || media.kind === 'gif') box.appendChild(h('span', { class: 'pbadge' }, icon('play')));
     if (media.kind === 'gallery') box.appendChild(h('span', { class: 'pcount' }, icon('gallery'), ' ' + media.items.length));
@@ -373,8 +375,11 @@ function moreEl(m, ctx, depth) {
       if (rest.length) frag.appendChild(moreEl(Object.assign({}, m, { children: rest, count: Math.max(0, (m.count || 0) - ids.length) }), ctx, depth));
       btn.replaceWith(frag);
     } catch (e) {
+      // couldn't load them inline: open the thread that contains them instead
       btn.disabled = false;
-      btn.textContent = 'Failed to load. Tap to retry.';
+      btn.textContent = 'Load more comments';
+      const target = m.parent_id && m.parent_id.startsWith('t1_') ? parentShort : ids[0];
+      navigate(ctx.post.permalink + target + '/');
     }
   });
   return btn;

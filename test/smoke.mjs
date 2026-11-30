@@ -3,6 +3,7 @@
 import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as fx from './fixtures.mjs';
+import * as oldhtml from './oldreddit-html.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -21,10 +22,14 @@ const check = (cond, msg) => {
   if (!cond) failures++;
 };
 
-async function route(r) {
+// mode.block: 'none' | 'json' (Reddit refuses the JSON feed) | 'json+fetch' (also refuses
+// background requests for pages, so only real page loads work)
+async function route(r, mode) {
   const req = r.request();
   const u = new URL(req.url());
   const json = (obj) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(obj) });
+  const html = (body, status) => r.fulfill({ status: status || 200, contentType: 'text/html', body });
+  const blocked = () => html(oldhtml.blockedPage(), 403);
   if (/(redd\.it|redditmedia\.com|imgur\.com)$/.test(u.hostname)) {
     if (/\.(mp4|m3u8)/.test(u.pathname)) return r.fulfill({ status: 404, body: '' });
     return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg(u.pathname.split('/').pop().slice(0, 10), hue(u.pathname)) });
@@ -33,11 +38,23 @@ async function route(r) {
   const p = u.pathname;
   if (req.method() === 'POST') {
     posted.push({ path: p, body: req.postData() });
+    if (p === '/api/morechildren') return json(fx.moreChildren());
     if (p === '/api/comment') {
       const text = new URLSearchParams(req.postData()).get('text');
       return json({ json: { errors: [], data: { things: [{ kind: 't1', data: { id: 'new1', name: 't1_new1', author: 'testuser', body: text, body_html: `<div class="md"><p>${text}</p></div>`, score: 1, created_utc: Date.now() / 1000, likes: true, permalink: '/r/pics/comments/p0/x/new1/', replies: '' } }] } } });
     }
     return json({});
+  }
+  const isMain = req.isNavigationRequest() && !req.frame().parentFrame();
+  if (mode.block !== 'none' && /\.json$/.test(p) && !/\/about\.json$/.test(p) && p !== '/subreddits/search.json') return blocked();
+  if (mode.block !== 'none' && !p.endsWith('.json') && !isMain) {
+    if (mode.block === 'json+fetch' && req.resourceType() !== 'document') return blocked();
+    pageLoads.push(p + u.search);
+    let m;
+    if ((m = p.match(/\/comments\/([a-z0-9]+)/))) return html(oldhtml.commentsPage(m[1]));
+    if (p.startsWith('/message/')) return html(oldhtml.inboxPage());
+    const after = u.searchParams.get('after');
+    return html(oldhtml.listingPage(after ? Number(after.replace('t3_p', '')) / 25 + 1 | 0 : 0));
   }
   if (p === '/api/me.json') return json(fx.me);
   if (p === '/api/morechildren.json') return json(fx.moreChildren());
@@ -56,10 +73,12 @@ async function route(r) {
   return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><head><script>window.__origRan=true</script></head><body><div id="orig">ORIGINAL OLD REDDIT</div></body></html>' });
 }
 
+const pageLoads = [];
 const browser = await chromium.launch();
-async function newPage(colorScheme) {
+async function newPage(colorScheme, mode) {
+  mode = mode || { block: 'none' };
   const ctx = await browser.newContext({ ...devices['Pixel 7'], colorScheme, deviceScaleFactor: 1 });
-  await ctx.route('**/*', route);
+  await ctx.route('**/*', (r) => route(r, mode));
   await ctx.addInitScript(script);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => {
@@ -240,6 +259,53 @@ await dead.waitForSelector('.errdetails', { timeout: 10000 });
 await dead.locator('.errdetails summary').click();
 check((await dead.locator('.errdetails pre').textContent()).includes('blocked by network security'), 'error shows response details when all fallbacks fail');
 await dead.screenshot({ path: SHOTS + '/11-error.png' });
+
+// ---- Reddit refuses the JSON feed: data comes from old.reddit.com's pages instead ----
+for (const block of ['json', 'json+fetch']) {
+  const label = block === 'json' ? '[pages via fetch]' : '[pages via hidden frame]';
+  const bp = await newPage('light', { block });
+  await bp.goto('https://old.reddit.com/', { waitUntil: 'commit' });
+  await bp.waitForSelector('.post', { timeout: 15000 });
+  check((await bp.locator('.post').count()) >= 25 && !(await bp.locator('.post', { hasText: 'AD' }).filter({ hasText: /^AD$/ }).count())
+    && (await bp.locator('.ptitle').allTextContents()).every((t) => t !== 'AD'), label + ' front page posts read from the page (ad skipped)');
+  check((await bp.locator('.post').first().locator('.ptitle').textContent()).includes('grandfather'), label + ' post titles parsed');
+  check(await bp.locator('.post').nth(1).locator('.tbadge').count() === 1, label + ' gallery badge from page media');
+  await bp.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await bp.waitForFunction(() => document.querySelectorAll('.post').length >= 50, null, { timeout: 15000 });
+  check(true, label + ' next page via the page\'s "next" link');
+  check(await bp.evaluate(() => document.getElementById('br-badge').textContent) === '3', label + ' login + inbox count read from the page');
+  await bp.evaluate(() => window.scrollTo(0, 0));
+  await bp.locator('.post').nth(1).locator('.thumb').click();
+  await bp.waitForSelector('.viewer.open img');
+  check((await bp.locator('.vcount').textContent()) === '1 / 3', label + ' gallery opens with all images');
+  await bp.goBack();
+  await bp.waitForTimeout(300);
+  await bp.locator('.post').nth(0).locator('.pcbtn').click();
+  await bp.waitForSelector('.cmt[data-id="t1_c4"]', { timeout: 15000 });
+  check(await bp.locator('.cmt[data-id="t1_c1"] .cmt[data-id="t1_c2"] .cmt[data-id="t1_c3"]').count() === 1, label + ' nested comments parsed');
+  check((await bp.locator('.cmt[data-id="t1_c1"] > .cmain .optag').count()) === 1, label + ' OP badge');
+  check((await bp.locator('.cmt[data-id="t1_c1"] > .cmain .score').textContent()).startsWith('500'), label + ' comment score parsed');
+  check(await bp.locator('a.more', { hasText: 'Continue this thread' }).count() === 1, label + ' "continue this thread" link');
+  await bp.locator('button.more').first().click();
+  await bp.waitForSelector('.cmt[data-id="t1_m2"]', { timeout: 10000 });
+  check(true, label + ' "load more comments" works via POST');
+  const vb = await bp.locator('.cmt[data-id="t1_c2"] > .cmain').boundingBox();
+  await bp.mouse.move(vb.x + 40, vb.y + 15);
+  await bp.mouse.down();
+  await bp.waitForTimeout(600);
+  await bp.mouse.up();
+  posted.length = 0;
+  await bp.locator('.ov.open .sitem', { hasText: 'Upvote' }).click();
+  await bp.waitForTimeout(300);
+  check(posted.some((x) => x.path === '/api/vote' && x.body.includes('uh=mh123')), label + ' voting uses the modhash from the page');
+  if (block === 'json') await bp.screenshot({ path: SHOTS + '/12-comments-from-page.png' });
+  await bp.goto('https://old.reddit.com/message/inbox', { waitUntil: 'commit' });
+  await bp.waitForSelector('.ccard.msg', { timeout: 15000 });
+  check((await bp.locator('.ccard.msg').count()) === 2 && (await bp.locator('.ccard.msg.unread').count()) === 1, label + ' inbox read from the page');
+  await bp.locator('#br-menu').click();
+  await bp.waitForSelector('.drawer .ditem.sub', { timeout: 10000 });
+  check((await bp.locator('.drawer .dsubs .ditem.sub').count()) === 4, label + ' subscriptions read from the page header');
+}
 
 await browser.close();
 console.log(failures ? `\n${failures} failure(s)` : '\nAll checks passed');

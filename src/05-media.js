@@ -40,6 +40,7 @@ function metaItem(m, caption) {
 
 function mediaFromPost(post) {
   if (!post) return null;
+  if (post._media) return post._media;
   const p = (post.crosspost_parent_list && post.crosspost_parent_list[0]) || post;
   if (p.is_gallery && p.media_metadata) {
     const order = (p.gallery_data && p.gallery_data.items) || Object.keys(p.media_metadata).map((id) => ({ media_id: id }));
@@ -50,7 +51,7 @@ function mediaFromPost(post) {
   if (rv) {
     return {
       kind: 'video',
-      items: [{ type: 'video', hls: rv.hls_url, mp4: rv.fallback_url, w: rv.width, h: rv.height, poster: previewSrc(p, 960), gif: !!rv.is_gif }],
+      items: [{ type: 'video', hls: rv.hls_url, mp4: rv.fallback_url, mp4s: rv.fallbacks, w: rv.width, h: rv.height, poster: previewSrc(p, 960), gif: !!rv.is_gif }],
     };
   }
   const url = p.url_overridden_by_dest || p.url || '';
@@ -103,6 +104,7 @@ function mediaFromUrl(url, post) {
 }
 
 function thumbFor(post) {
+  if (post._html && /^https?:/.test(post.thumbnail || '')) return post.thumbnail;
   if (post.is_gallery) {
     const g = galleryFirstPreview(post, 140);
     if (g) return g;
@@ -193,20 +195,29 @@ function openViewer(media, opts) {
     } else {
       const v = h('video', { class: 'vid', controls: true, loop: true, playsinline: true, preload: 'auto', poster: it.poster });
       v.muted = settings.muteVideos;
+      const useMp4 = () => {
+        if (it.mp4s && it.mp4s.length) {
+          // several candidate qualities: the browser picks the first one that loads
+          v.removeAttribute('src');
+          it.mp4s.forEach((u) => v.appendChild(h('source', { src: u, type: 'video/mp4' })));
+          v.lastChild.addEventListener('error', fail);
+          v.load();
+        } else v.src = it.mp4;
+        s.audio = attachAudio(v, it.mp4 || (it.mp4s && it.mp4s[0]));
+      };
+      let usingHls = false;
       if (it.hls && canPlayHls()) {
+        usingHls = true;
         v.src = it.hls;
-      } else {
-        v.src = it.mp4;
-        s.audio = attachAudio(v, it.mp4);
-      }
+      } else useMp4();
       v.addEventListener('loadeddata', () => spin.remove());
       v.addEventListener('error', () => {
         // HLS failed: fall back to the MP4 + separate audio track
-        if (v.src === it.hls && it.mp4) {
-          v.src = it.mp4;
-          s.audio = attachAudio(v, it.mp4);
+        if (usingHls && (it.mp4 || it.mp4s)) {
+          usingHls = false;
+          useMp4();
           if (i === index) v.play().catch(() => {});
-        } else fail();
+        } else if (!it.mp4s) fail();
       });
       s.el.appendChild(v);
       s.media = v;

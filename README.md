@@ -69,7 +69,10 @@ To temporarily use Reddit's own site, choose ⋮ → **Open on reddit.com**. Tap
 On any reddit.com page it handles (front page, subreddits, comments, users, search, inbox), the
 script switches to `old.reddit.com`, whose JSON API is the most reliable for logged-in
 actions. It then replaces the page with its own interface before Reddit's code loads.
-All data comes from Reddit's public JSON endpoints, using the login you already have in Firefox.
+Data comes from Reddit's JSON endpoints, using the login you already have in Firefox. Reddit
+refuses that feed for posts and comments for some accounts. When it does, Bettereddit reads the
+same data from old.reddit.com's regular pages: first with a background request, then, if that's
+refused too, by loading the page in a hidden frame with its scripts disabled.
 Bettereddit talks only to Reddit. It has no server, no analytics and no tracking. Settings are
 stored in your browser.
 
